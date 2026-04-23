@@ -138,10 +138,6 @@ module galini_atmoStab
         ! Hour angle in degrees
         ha_deg = tst_min/4.0d0 - 180.0d0
         ha_rad = ha_deg * pi / 180.0d0
-        print *, "DEBUG solar: nday=", nday, " hour=", hour, " LON=", LON, " LAT=", LAT, &
-                 " utc_off=", utc_offset_hours, " tst=", tst_min, " ha_deg=", ha_deg, &
-                 " decl_deg=", decl_rad*180.0d0/pi
-
         lat_rad = LAT * pi / 180.0d0
 
         cos_zenith = sin(lat_rad)*sin(decl_rad) + cos(lat_rad)*cos(decl_rad)*cos(ha_rad)

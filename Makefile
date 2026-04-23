@@ -16,6 +16,7 @@ $(BIN): $(SRCS)
 	mkdir -p bin
 	$(FC) $(FFLAGS) $(SRCS) -o $(BIN)
 	rm -f **/*.mod *.mod
+	
 run: $(BIN)
 	./$(BIN)
 

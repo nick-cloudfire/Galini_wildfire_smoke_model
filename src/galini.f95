@@ -16,8 +16,15 @@ program galini
     type(NODE), pointer :: C
     real, dimension(2) :: injection_heights, winds
     real :: windAtHeight, injectionHeight, prevInjectionHeight 
+    character(64) :: NAMELIST_FN
 
-    character(32), PARAMETER :: NAMELIST_FN = 'run/galini.data'
+    CALL GET_COMMAND_ARGUMENT(1,NAMELIST_FN)
+    IF (NAMELIST_FN(1:1)==' ') THEN
+        WRITE(*,*) "Error, no input file specified."
+        WRITE(*,*) "Hit Enter to continue."
+        READ(5,*)
+        STOP
+    ENDIF
 
     OPEN(LUINPUT,FILE=TRIM(NAMELIST_FN),FORM='FORMATTED',STATUS='OLD',IOSTAT=IOS)
     IF (IOS .GT. 0) THEN
@@ -71,9 +78,8 @@ program galini
     elapsedT = 0
 
     call get_atmo_stability()
-    print *, 'MAX RUN TIME: ', maxval(at%R4(:,:,1))
     do while (T .lt. maxval(at%R4(:,:,1))) 
-        print *, "T: ", T
+        print *, "Time: ", T, "of ",maxval(at%R4(:,:,1)), ", TOTAL EMITTING POINTS: ", emissions%numNodes
         call get_emitting_points
         call calc_max_emission_rates
 
@@ -82,9 +88,6 @@ program galini
             elapsedT = 0
         endif
         elapsedT = elapsedT + TIMESTEP
-
-        print *, "TOTAL EMITTING POINTS: ", emissions%numNodes
-        ! !!! DEM might not be the same size & alignment as the others!!
 
         conc%R4(:,:,:) = 0
 
