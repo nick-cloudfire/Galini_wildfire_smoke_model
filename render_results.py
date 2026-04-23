@@ -4,27 +4,19 @@ import numpy as np
 print('Importing rasters')
 
 files = {
-    'conc': gdal.Open('out/galini.tif'),
-    'flaming': gdal.Open('out/flaming_mult.tif'),
-    'smoldering': gdal.Open('out/smoldering_mult.tif')
+    'conc': gdal.Open('run/out/galini.tif'),
+    'flaming': gdal.Open('run/out/flaming_mult.tif'),
+    'smoldering': gdal.Open('run/out/smoldering_mult.tif')
 }
 
 NODATA = -9999
 nbands = files['conc'].RasterCount
 
 maxes = {
-    "conc": 0,
+    "conc": 300,
     "flaming": 1,
     "smoldering": 1,
 }
-print('Computing Concentration Maximum')
-
-vals=[]
-for i in range(1,files['conc'].RasterCount + 1):
-    arr = files['conc'].GetRasterBand(i).ReadAsArray().astype(np.float32)
-    valid = arr[arr != NODATA]
-    if len(valid): vals.append(valid.max())
-maxes['conc'] = max(vals)
 
 from PIL import Image, ImageDraw, ImageFont
 import matplotlib.cm as cm
@@ -52,7 +44,16 @@ print('Generating Frames')
 
 fig, ax = plt.subplots(figsize=(w / 100, h / 100), dpi=200)
 ax.axis('off')
-fig.tight_layout(pad=0)
+fig.tight_layout()
+from matplotlib.colors import Normalize
+import matplotlib.colorbar as cbar
+
+norm = Normalize(vmin=0, vmax=300)
+sm = cm.ScalarMappable(norm=norm, cmap=cm.hot)
+sm.set_array([])
+
+cbar_obj = fig.colorbar(sm, ax=ax, fraction=0.046, pad=0.04)
+cbar_obj.set_label("Concentration")
 
 def make_frame(b):
     frame = Image.new('RGBA', (w, h), (255, 255, 255, 255))

@@ -90,6 +90,10 @@ program galini
         elapsedT = elapsedT + TIMESTEP
 
         conc%R4(:,:,:) = 0
+        if (DEBUG) then
+            flaming_mult%R4(:,:,:) = 0
+            smoldering_mult%R4(:,:,:) = 0
+        endif
 
         currWind = linear_interp(real(wxs(int(T/3600)+1)%windspd),real(wxs(int(T/3600)+2)%windspd))
         currDir = linear_interp(real(wxs(int(T/3600)+1)%winddir),real(wxs(int(T/3600)+2)%winddir))
