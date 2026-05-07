@@ -1,0 +1,26 @@
+&PATHS
+INPUTS_DIR = './inputs/'
+FIRE_DIR = './outputs/.'
+OUTPUTS_DIR = './galini/'
+DEM_FILENAME = 'dem.tif'
+FLIN_FILENAME = 'flin_0000001_0036025.tif'
+WXS_FILENAME = 'weather.wxs'
+AT_FILENAME = 'time_of_arrival_0000001_0036025.tif'
+ROS_FILENAME = 'vs_0000001_0036025.tif'
+M10_FILENAME = 'm10.tif'
+/
+
+&MISC
+SCRATCH_DIR = 'scratch/'
+PATH_TO_GDAL = '/home/nick/miniconda3/envs/elmfire/bin/'
+CONVERT_TO_GEOTIFF = .TRUE.
+WXS_UTC_OFFSET = 0
+/
+
+&SIMULATOR
+INJECTION_HEIGHT_CONVERGENCE = 0.05
+FLAMING_TIME = 180.0
+SMOLDERING_TIME = 3600.0
+TIMESTEP = 120
+DEBUG = .TRUE.
+/

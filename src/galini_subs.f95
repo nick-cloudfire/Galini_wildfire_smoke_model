@@ -129,8 +129,8 @@ module galini_subs
             sigma_z = disp_coeffs(4) * point%x * (1 + disp_coeffs(5)*point%x)**disp_coeffs(6)
             gaussian_eqn = (mdot / (6.28 * wind_in * sigma_y * sigma_z)) * &
                             exp(-point%y**2/(2*sigma_y**2)) * &
-                            (exp(-(z-injection)**2/(2*sigma_z**2)) + &
-                            exp(-(z+injection-2*targetHeight)**2/(2*sigma_z**2))) 
+                            (exp(-(z - injection)**2/(2*sigma_z**2)) + &
+                            exp(-(z + injection - 2*targetHeight)**2/(2*sigma_z**2)))
         end function gaussian_eqn
     
     end function gaussian_dispersion_at_point
@@ -141,7 +141,7 @@ module galini_subs
         type(POINT_TYPE) :: get_relative_coordinates
         real :: theta
 
-        theta = (winddir + 180)*3.14/180
+        theta = (270.0 - winddir)*3.14159265/180
         
         get_relative_coordinates%x = (dest%x-source%x)*cos(theta) - (dest%y-source%y)*sin(theta)
         get_relative_coordinates%y = (dest%x-source%x)*sin(theta) + (dest%y-source%y)*cos(theta)
@@ -189,8 +189,9 @@ module galini_subs
 
         do row = 1, at%nrows
             do col = 1, at%ncols
-                if ( at%R4(col,row,1) .lt. T .and. at%R4(col,row,1) .ne. at%nodatavalue .and. &
-                T - at%R4(col,row,1) .lt. FLAMING_TIME + SMOLDERING_TIME + at%cellsize/ros%R4(col,row,1) ) then
+                if (at%R4(col,row,1) .lt. T .and. at%R4(col,row,1) .ne. at%nodatavalue .and. &
+                flin%R4(col,row,1) .gt. 0.0 .and. ros%R4(col,row,1) .gt. 0.0 .and. &
+                T - at%R4(col,row,1) .lt. FLAMING_TIME + SMOLDERING_TIME + at%cellsize/(ros%R4(col,row,1)/60) ) then
                     emitpoint%x=col
                     emitpoint%y=row
                     call append(emissions, emitpoint)
@@ -224,6 +225,7 @@ module galini_subs
             C%mdot_flaming = PM_EMISSION_FACTOR_FLAMING * CELLENERGYRELEASE / wet_wood_calorific_value 
             C%mdot_smoldering = 0.43 * PM_EMISSION_FACTOR_SMOLDERING * CELLENERGYRELEASE / wet_wood_calorific_value
             C => C%NEXT
+
         enddo
     end subroutine calc_max_emission_rates
         
@@ -241,8 +243,12 @@ module galini_subs
         new%height = dem_fire%R4(int(point%x), int(point%y), 1)
         new%mdot_flaming = 0
         new%mdot_smoldering = 0
-        new%M10 = linear_interp(m10%R4(int(point%x), int(point%y), int(T/3600.0)+1),& 
-                                m10%R4(int(point%x), int(point%y), int(T/3600.0)+2))
+        if (m10%nbands .gt. 1) then
+            new%M10 = linear_interp(m10%R4(int(point%x), int(point%y), int(T/3600.0)+1),& 
+                                    m10%R4(int(point%x), int(point%y), int(T/3600.0)+2))
+        else
+            new%M10 = m10%R4(int(point%x), int(point%y),1)
+        endif
         new%flin = flin%R4(int(point%x), int(point%y), 1)
         new%ros = ros%R4(int(point%x), int(point%y), 1)
 
@@ -256,9 +262,6 @@ module galini_subs
             dll%tail => new
         endif
 
-        dll%tail%next => new
-        dll%tail => new
-
     end subroutine append
 
     function linear_interp(v1, v2)
@@ -267,5 +270,13 @@ module galini_subs
 
         linear_interp = v1 + (v2-v1)*mod(T,3600.0)/3600.0
     end function linear_interp
+
+    function angle_interp(a1, a2)
+        real, intent(in) :: a1, a2
+        real :: angle_interp, diff
+        ! shortest-path difference, wrapped into [-180, 180]
+        diff = mod(a2 - a1 + 540.0, 360.0) - 180.0
+        angle_interp = mod(a1 + diff * mod(T,3600.0)/3600.0 + 360.0, 360.0)
+    end function angle_interp
 
 end module galini_subs

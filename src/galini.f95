@@ -39,21 +39,21 @@ program galini
 
     call clean_prev_run
 
-    call parse_raster_input(trim(DEM_FILENAME), dem)
+    call parse_raster_input(trim(INPUTS_DIR)//'/'//trim(DEM_FILENAME), dem)
     if (DEM_FIRE_FILENAME .eq. '') then
         dem_fire = dem
         allocate(dem_fire%R4, source=dem%R4)
     else
-        call parse_raster_input(trim(DEM_FIRE_FILENAME), dem_fire)
+        call parse_raster_input(trim(INPUTS_DIR)//'/'//trim(DEM_FIRE_FILENAME), dem_fire)
     endif
-    call parse_raster_input(trim(FLIN_FILENAME), flin)
-    call parse_raster_input(trim(AT_FILENAME), at)
-    call parse_raster_input(trim(ROS_FILENAME), ros)
-    call parse_raster_input(trim(M10_FILENAME), m10)
+    call parse_raster_input(trim(FIRE_DIR)//'/'//trim(FLIN_FILENAME), flin)
+    call parse_raster_input(trim(FIRE_DIR)//'/'//trim(AT_FILENAME), at)
+    call parse_raster_input(trim(FIRE_DIR)//'/'//trim(ROS_FILENAME), ros)
+    call parse_raster_input(trim(INPUTS_DIR)//'/'//trim(M10_FILENAME), m10)
     call parse_wxs_input
 
-    dem_epsg = get_epsg(trim(INPUTS_DIR)//trim(DEM_FILENAME))
-    fire_epsg = get_epsg(trim(INPUTS_DIR)//trim(FLIN_FILENAME))
+    dem_epsg = get_epsg(trim(INPUTS_DIR)//'/'//trim(DEM_FILENAME))
+    fire_epsg = get_epsg(trim(FIRE_DIR)//'/'//trim(FLIN_FILENAME))
     call XY_TO_LATLON(flin%xllcorner, flin%yllcorner) !To get LAT LON for atmospheric stbaility calcs
 
     if (DEBUG) then
@@ -96,7 +96,7 @@ program galini
         endif
 
         currWind = linear_interp(real(wxs(int(T/3600)+1)%windspd),real(wxs(int(T/3600)+2)%windspd))
-        currDir = linear_interp(real(wxs(int(T/3600)+1)%winddir),real(wxs(int(T/3600)+2)%winddir))
+        currDir = angle_interp(real(wxs(int(T/3600)+1)%winddir),real(wxs(int(T/3600)+2)%winddir))
         currTemp = linear_interp(real(wxs(int(T/3600)+1)%temp),real(wxs(int(T/3600)+2)%temp))
 
         C => emissions%head
@@ -109,7 +109,8 @@ program galini
                 do while (abs(injectionHeight - prevInjectionHeight)/injectionHeight .gt. INJECTION_HEIGHT_CONVERGENCE)
                     prevInjectionHeight = injectionHeight
                     injectionHeight = briggs_injection_height(&
-                                        atmoStabilityClass,0.0,C%flin,windAtHeight/3.6,currTemp+273,at%cellsize)
+                                        atmoStabilityClass,C%height,C%flin*(0.3+0.7*(i-1)),&
+                                        windAtHeight/3.6,currTemp+273,at%cellsize)
                     windAtHeight = currWind * (injectionHeight / (C%height + RAWS_HEIGHT))**disp_coeffs(7)
                 end do
                 injection_heights(i) = injectionHeight
@@ -135,18 +136,19 @@ program galini
                     point = get_relative_coordinates(source, destination, currDir)
                 
                     conc%R4(j,i,1) = conc%R4(j,i,1) + &
-                    gaussian_dispersion_at_point(point,1.0,C, dem%R4(j,i,1), emission_mults, injection_heights, winds)
+                    gaussian_dispersion_at_point(point,1.0 + dem%R4(j,i,1),C, dem%R4(j,i,1), &
+                        emission_mults, injection_heights, winds)
                 enddo
             enddo
             !$OMP END PARALLEL DO
             C => C%next
         end do
 
-        call append_output(conc, trim(OUTPUTS_DIR)//'galini')
+        call append_output(conc, trim(OUTPUTS_DIR)//'/'//'galini')
         conc%nbands = conc%nbands + 1
         if (DEBUG) then
-            call append_output(flaming_mult, trim(OUTPUTS_DIR)//"flaming_mult")
-            call append_output(smoldering_mult, trim(OUTPUTS_DIR)//"smoldering_mult")
+            call append_output(flaming_mult, trim(OUTPUTS_DIR)//'/'//"flaming_mult")
+            call append_output(smoldering_mult, trim(OUTPUTS_DIR)//'/'//"smoldering_mult")
             flaming_mult%nbands = flaming_mult%nbands + 1
             smoldering_mult%nbands = smoldering_mult%nbands + 1
         endif

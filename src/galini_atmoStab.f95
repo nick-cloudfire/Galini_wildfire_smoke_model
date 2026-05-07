@@ -84,6 +84,8 @@ module galini_atmoStab
                 endif
             end if
         endif
+
+        print *, 'ATMOSPHERIC STABILITY: ', atmoStabilityClass, currHour, sunrise_sunset(1), sunrise_sunset(2)
     end subroutine get_atmo_stability
 
     real function solar_elevation_deg(nday, hour, utc_offset_hours)
@@ -232,7 +234,7 @@ module galini_atmoStab
         WRITE(LUIN,'(F24.8,1X,F24.8)') X, Y
         CLOSE(LUIN)
 
-        SHELLSTR = TRIM(PATH_TO_GDAL) // 'gdaltransform -s_srs EPSG:"' // TRIM(fire_epsg) // '"' // &
+        SHELLSTR = TRIM(PATH_TO_GDAL) //'/'// 'gdaltransform -s_srs EPSG:"' // TRIM(fire_epsg) // '"' // &
                     ' -t_srs EPSG:4326 < ' // TRIM(TMPIN) // ' > ' // TRIM(TMPOUT)
         CALL EXECUTE_COMMAND_LINE(TRIM(SHELLSTR), EXITSTAT=IOS)
 

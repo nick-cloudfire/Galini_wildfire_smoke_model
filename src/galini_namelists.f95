@@ -6,15 +6,23 @@ implicit none
 
 CONTAINS
 
+subroutine strip_trailing_slash(s)
+    character(*), intent(inout) :: s
+    integer :: n
+    n = len_trim(s)
+    if (n > 0 .and. s(n:n) == '/') s(n:n) = ' '
+end subroutine strip_trailing_slash
+
 subroutine read_paths
     integer :: IOS
 
     NAMELIST /PATHS/ INPUTS_DIR, DEM_FILENAME, DEM_FIRE_FILENAME, FLIN_FILENAME, WXS_FILENAME, AT_FILENAME, ROS_FILENAME, &
-            M10_FILENAME, RAWS_HEIGHT, OUTPUTS_DIR
+            M10_FILENAME, RAWS_HEIGHT, OUTPUTS_DIR, FIRE_DIR
 
     write(*,*) 'Reading PATHS namelist group'
 
     INPUTS_DIR = '/'
+    FIRE_DIR = '/'
     OUTPUTS_DIR = '/'
     DEM_FILENAME = ''
     DEM_FIRE_FILENAME = ''
@@ -30,6 +38,10 @@ subroutine read_paths
         WRITE(*,*) 'Error: Problem with namelist group &PATHS.'
         STOP
     ENDIF
+
+    call strip_trailing_slash(INPUTS_DIR)
+    call strip_trailing_slash(FIRE_DIR)
+    call strip_trailing_slash(OUTPUTS_DIR)
 
 end subroutine read_paths
 
@@ -52,6 +64,9 @@ subroutine read_misc
         WRITE(*,*) 'Error: Problem with namelist group &MISC.'
         STOP
     ENDIF
+
+    call strip_trailing_slash(SCRATCH_DIR)
+    call strip_trailing_slash(PATH_TO_GDAL)
 
     SHELLSTR = "mkdir -p " // SCRATCH_DIR
     CALL EXECUTE_COMMAND_LINE(TRIM(SHELLSTR))

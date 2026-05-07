@@ -6,12 +6,12 @@ module galini_vars
     INTEGER, PARAMETER :: LUINPUT = 100
 
     ! ------ PATHS -------
-    character(32) :: INPUTS_DIR, DEM_FILENAME, DEM_FIRE_FILENAME, FLIN_FILENAME, WXS_FILENAME, AT_FILENAME, ROS_FILENAME, &
-                        M10_FILENAME, OUTPUTS_DIR
+    character(64) :: INPUTS_DIR, DEM_FILENAME, DEM_FIRE_FILENAME, FLIN_FILENAME, WXS_FILENAME, AT_FILENAME, ROS_FILENAME, &
+                        M10_FILENAME, OUTPUTS_DIR, FIRE_DIR
     real :: RAWS_HEIGHT
 
     ! ------ MISC -------
-    character(32) :: SCRATCH_DIR, PATH_TO_GDAL
+    character(64) :: SCRATCH_DIR, PATH_TO_GDAL
     logical :: CONVERT_TO_GEOTIFF
     integer :: WXS_UTC_OFFSET
     logical :: WXS_IN_UTC

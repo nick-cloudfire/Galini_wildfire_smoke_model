@@ -9,19 +9,24 @@ module galini_io
     subroutine parse_raster_input(filename, raster)
         type(RASTER_TYPE), intent(inout) :: raster
         character(*), intent(in) :: filename
-        character(32) :: name
+        character(256) :: name, stem
         character(6) :: extension
+        integer :: dot_pos, slash_pos
 
         print *, "READING FILE: ", trim(filename)
 
-        extension = trim(filename(scan(trim(filename), '.', back=.true.)+1:))
-        name = trim(filename(1:scan(trim(filename), '.', back=.true.)-1))
+        dot_pos   = scan(trim(filename), '.', back=.true.)
+        slash_pos = scan(trim(filename), '/', back=.true.)
+
+        extension = trim(filename(dot_pos+1:))
+        name      = trim(filename(1:dot_pos-1))          ! full path without extension
+        stem      = trim(filename(slash_pos+1:dot_pos-1)) ! basename without extension
 
         if (extension .eq. 'tif') then
-            call gtiff_to_bsq(trim(INPUTS_DIR) // trim(filename), trim(SCRATCH_DIR) // trim(name) // ".bsq")
-            call read_bsq(trim(SCRATCH_DIR) // trim(name), raster)
+            call gtiff_to_bsq(trim(filename), trim(SCRATCH_DIR) // "/" // trim(stem) // ".bsq")
+            call read_bsq(trim(SCRATCH_DIR) // "/" // trim(stem), raster)
         else if (extension .eq. 'bsq') then
-            call read_bsq(trim(INPUTS_DIR) // trim(name), raster)
+            call read_bsq(trim(name), raster)
         else
             print *, "ERROR: ", filename, ": INVALID EXTENTION"
             stop
@@ -81,12 +86,12 @@ module galini_io
     subroutine finalise_output(filename, source_filename)
         character(*), intent(in) :: filename, source_filename
 
-        call execute_command_line(trim(PATH_TO_GDAL)//'gdal_translate -co COMPRESS=DEFLATE -co ZLEVEL=9 ' // &
-        trim(OUTPUTS_DIR)//filename//'.bsq ' // &
-        trim(OUTPUTS_DIR)//filename//'.tif -a_srs EPSG:'//trim(dem_epsg))
+        call execute_command_line(trim(PATH_TO_GDAL)//'/'//'gdal_translate -co COMPRESS=DEFLATE -co ZLEVEL=9 ' // &
+        trim(OUTPUTS_DIR)//'/'//filename//'.bsq ' // &
+        trim(OUTPUTS_DIR)//'/'//filename//'.tif -a_srs EPSG:'//trim(dem_epsg))
 
-        call execute_command_line('rm -f '//trim(OUTPUTS_DIR)//filename//'.bsq '//trim(OUTPUTS_DIR)//filename//'.hdr '// &
-        trim(OUTPUTS_DIR)//filename//'.bsq.aux.xml ')
+        call execute_command_line('rm -f '//trim(OUTPUTS_DIR)//'/'//filename//'.bsq '//trim(OUTPUTS_DIR)//'/'//filename//'.hdr '// &
+        trim(OUTPUTS_DIR)//'/'//filename//'.bsq.aux.xml ')
     end subroutine finalise_output
 
     function get_epsg(source_filename)
@@ -95,7 +100,7 @@ module galini_io
         integer :: locIndex, endIndex, IOS
         character(32) :: targetStr
         character(200) :: line
-        call execute_command_line(trim(PATH_TO_GDAL) // 'gdalsrsinfo -o wkt '//source_filename//' > '// & 
+        call execute_command_line(trim(PATH_TO_GDAL) //'/'// 'gdalsrsinfo -o wkt '//source_filename//' > '// & 
         trim(SCRATCH_DIR)//'/srs.txt')
 
         open(16, file=trim(SCRATCH_DIR)//'/srs.txt', status='old', action='read')
@@ -109,6 +114,7 @@ module galini_io
             endIndex = index(line,trim(']]'))
             if (locIndex > 0) read(line(locIndex+len_trim(targetStr):endIndex-1),'(A)') get_epsg
         enddo
+        close(16)
     end function get_epsg
 
     subroutine gtiff_to_bsq(gtiff, bsq)
@@ -156,8 +162,8 @@ module galini_io
                 ENDDO
             enddo
         else if (trim(raster%pixeltype) .eq. 'Int16') then
-            if (.not. associated(raster%I2)) allocate(raster%I2(1:raster%ncols, 1:raster%ncols, 1:raster%nbands))
-            if (.not. associated(raster%R4)) allocate(raster%R4(1:raster%ncols, 1:raster%ncols, 1:raster%nbands))
+            if (.not. associated(raster%I2)) allocate(raster%I2(1:raster%ncols, 1:raster%nrows, 1:raster%nbands))
+            if (.not. associated(raster%R4)) allocate(raster%R4(1:raster%ncols, 1:raster%nrows, 1:raster%nbands))
             ALLOCATE(I2VALUES(1:raster%nrows*raster%ncols))
             ALLOCATE(I2TEMP(1:raster%ncols,1:raster%nrows))
 
@@ -190,9 +196,9 @@ module galini_io
             INTEGER :: locIndex, endIndex
             character(400) :: line, command, targetStr
 
-            command = trim(PATH_TO_GDAL)//"gdalinfo " // filename // '.bsq' // ' > '//trim(SCRATCH_DIR)//'gdalinfo.txt'
+            command = trim(PATH_TO_GDAL)//'/'//"gdalinfo " // filename // '.bsq' // ' > '//trim(SCRATCH_DIR)//'/gdalinfo.txt'
             call execute_command_line(command)
-            open(UNIT=10, FILE=trim(SCRATCH_DIR)//'gdalinfo.txt', STATUS="OLD", ACTION='READ', IOSTAT=IOS)
+            open(UNIT=10, FILE=trim(SCRATCH_DIR)//'/gdalinfo.txt', STATUS="OLD", ACTION='READ', IOSTAT=IOS)
             IF (IOS /= 0) THEN
                 PRINT *, 'ERROR OPENING HDR FILE: ', filename//".hdr"
                 STOP
@@ -237,7 +243,7 @@ module galini_io
                 targetStr=' Type='
                 locIndex = index(line, trim(targetStr))
                 endIndex = index(line, ", ColorInterp")
-                if (locIndex > 0) raster%pixeltype = line(locIndex+len_trim(targetStr):endIndex-1)
+                if (locIndex > 0 .and. endIndex > 0) raster%pixeltype = line(locIndex+len_trim(targetStr):endIndex-1)
             end do
 
             close(10, IOSTAT=IOS)
@@ -259,7 +265,7 @@ module galini_io
 
         print *, 'PARSING WEATHER FILE: ', WXS_FILENAME
         
-        open(UNIT=20, FILE=trim(INPUTS_DIR) // trim(WXS_FILENAME), status='old', iostat=IOS)
+        open(UNIT=20, FILE=trim(INPUTS_DIR) // '/' // trim(WXS_FILENAME), status='old', iostat=IOS)
         if (IOS .ne. 0) then
             print *, 'Problem opening weather file.'
             stop
@@ -268,7 +274,12 @@ module galini_io
         read(20, '(A)', IOSTAT=IOS) line
         startIndex=index(line,': ')
         endIndex=len_trim(line)
-        if (startIndex > 0) read(line(startIndex+2:endIndex),*) raws_elevation
+        do while (line(1:startIndex-1) .ne. 'RAWS_ELEVATION')
+            read(20, '(A)', IOSTAT=IOS) line
+            startIndex=index(line,': ')
+            endIndex=len_trim(line)
+        enddo
+        read(line(startIndex+2:endIndex),*) raws_elevation
 
         record(1)=""
         do while (trim(record(1)) .ne. "Year")

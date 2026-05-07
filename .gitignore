@@ -1,5 +1,10 @@
 galini_output.mp4
 .vscode/tasks.json
-out/
+outputs/
 run/
 scratch/
+galini/
+*.xml
+*.bsq
+*.csv
+*.Identifier
