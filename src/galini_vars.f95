@@ -4,6 +4,7 @@ module galini_vars
 
     ! ------ GLOBAL PARAMS -------
     INTEGER, PARAMETER :: LUINPUT = 100
+    character(14), PARAMETER :: GALINI_VER = 'GALINI-01.0705' 
 
     ! ------ PATHS -------
     character(64) :: INPUTS_DIR, DEM_FILENAME, DEM_FIRE_FILENAME, FLIN_FILENAME, WXS_FILENAME, AT_FILENAME, ROS_FILENAME, &

@@ -18,6 +18,7 @@ program galini
     real :: windAtHeight, injectionHeight, prevInjectionHeight 
     character(64) :: NAMELIST_FN
 
+    print *, GALINI_VER
     CALL GET_COMMAND_ARGUMENT(1,NAMELIST_FN)
     IF (NAMELIST_FN(1:1)==' ') THEN
         WRITE(*,*) "Error, no input file specified."
